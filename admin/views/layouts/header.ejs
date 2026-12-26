@@ -11,15 +11,22 @@
     <% if (typeof tokenExp !== 'undefined' && tokenExp) { %>
     <script>
       (function() {
-        var expiryTimeMs = <%= tokenExp %> * 1000;
-        var remainingMs = expiryTimeMs - Date.now();
-        if (remainingMs <= 0) {
-          window.location.href = "/admin/login";
-        } else {
-          setTimeout(function() {
-            window.location.href = "/admin/login";
-          }, remainingMs);
+        var MAX_TIMEOUT_MS = 2147483647;
+        var initialRemainingMs = (<%= Number(tokenExp) %> * 1000) - <%= Date.now() %>;
+        if (!isFinite(initialRemainingMs)) return;
+
+        var expiryClientMs = Date.now() + initialRemainingMs;
+
+        function scheduleLogout() {
+          var remainingMs = expiryClientMs - Date.now();
+          if (remainingMs <= 0) {
+            window.location.href = "/admin/logout";
+            return;
+          }
+          setTimeout(scheduleLogout, Math.min(remainingMs, MAX_TIMEOUT_MS));
         }
+
+        scheduleLogout();
       })();
     </script>
     <% } %>
